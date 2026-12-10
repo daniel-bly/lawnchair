@@ -11,6 +11,7 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,7 +25,20 @@ jobs:
       - name: Check recent app ranking
         run: bash scripts/test-recent-app-ranking.sh
       - name: Build the personal GitHub debug variant
-        run: ./gradlew --max-workers=4 -PpersonalLauncher=true assembleLawnWithQuickstepGithubDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          build_log="$RUNNER_TEMP/personal-build.log"
+          if ./gradlew --console=plain --max-workers=4 -PpersonalLauncher=true assembleLawnWithQuickstepGithubDebug 2>&1 | tee "$build_log"; then
+            exit 0
+          fi
+          {
+            echo '### APK build failed'
+            echo '```text'
+            tail -120 "$build_log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - name: Verify application ID and sign when configured
         id: package
         shell: bash
@@ -61,6 +75,7 @@ jobs:
           fi
           (cd personal-apk && sha256sum "$name.apk" > "$name.apk.sha256")
           printf 'name=%s\n' "$name" >> "$GITHUB_OUTPUT"
+          printf 'Built APK for `%s` from `%s` as `%s.apk`.\n' "$actual" "$GITHUB_SHA" "$name" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.package.outputs.name }}
