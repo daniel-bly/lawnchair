@@ -3,7 +3,9 @@ name: Personal APK install check
 on:
   push:
     branches: [personal/recent-apps]
-    paths: [.github/workflows/personal-apk-install.yml]
+    paths:
+      - .github/workflows/personal-apk-install.yml
+      - scripts/test-personal-apk-install.sh
   workflow_dispatch:
     inputs:
       run-id:
@@ -27,6 +29,9 @@ jobs:
       matrix:
         api-level: [34, 36]
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Locate the signed APK artifact
         id: source
         env:
@@ -67,22 +72,4 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: |
-            set -euo pipefail
-            test_log="$RUNNER_TEMP/lawnchair-install.txt"
-            {
-              echo 'Official Lawnchair'
-              adb install --no-incremental official.apk
-              echo 'Lawnchair Personal'
-              adb install --no-incremental personal-apk/*.apk
-              adb shell pm list packages app.lawnchair
-              adb shell pm path app.lawnchair.personal.debug
-            } > "$test_log" 2>&1 || result=$?
-            cat "$test_log"
-            {
-              echo '### Android install result'
-              echo '```text'
-              cat "$test_log"
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit "${result:-0}"
+          script: bash scripts/test-personal-apk-install.sh
