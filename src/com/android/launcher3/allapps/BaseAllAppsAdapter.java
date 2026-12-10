@@ -74,6 +74,7 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
 
     // LC-Feature: Folder support in All Apps, can be any ID
     public static final int VIEW_TYPE_FOLDER = 1 << 10;
+    public static final int VIEW_TYPE_DRAWER_RECENTS_HEADING = 1 << 11;
 
     // Common view type masks
     public static final int VIEW_TYPE_MASK_DIVIDER = VIEW_TYPE_ALL_APPS_DIVIDER;
@@ -244,6 +245,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 icon.getLayoutParams().height =
                         mActivityContext.getDeviceProfile().getAllAppsProfile().getCellHeightPx();
                 return new ViewHolder(icon);
+            case VIEW_TYPE_DRAWER_RECENTS_HEADING:
+                return new ViewHolder(mLayoutInflater.inflate(
+                        R.layout.drawer_recents_heading, parent, false));
             case VIEW_TYPE_EMPTY_SEARCH:
                 return new ViewHolder(mLayoutInflater.inflate(R.layout.all_apps_empty_search,
                         parent, false));
@@ -352,6 +356,7 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                                 : new SectionDecorationInfo(mActivityContext, ROUND_NOTHING);
                 break;
             case VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO:
+            case VIEW_TYPE_DRAWER_RECENTS_HEADING:
             case VIEW_TYPE_ALL_APPS_DIVIDER:
             case VIEW_TYPE_WORK_DISABLED_CARD:
                 // nothing to do

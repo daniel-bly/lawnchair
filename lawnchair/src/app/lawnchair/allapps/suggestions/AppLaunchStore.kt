@@ -21,7 +21,7 @@ import org.json.JSONObject
  * Lawnchair's own record of app launches, which feeds the Frequent and Recent suggestion tabs
  * of the app drawer. Counting launches in the launcher needs no usage access.
  *
- * Only apps of the current user are recorded, and only while the tabs are turned on. The history
+ * Only apps of the current user are recorded, and only while a drawer suggestions feature is enabled. The history
  * is a small JSON file in the app's files folder, keyed by component key, with at most
  * [MAX_ENTRIES] apps launched in the last [MAX_AGE_MS]. Disk access never runs on the main thread.
  */
@@ -32,7 +32,7 @@ class AppLaunchStore private constructor(private val context: Context) {
         fun scoreAt(nowMs: Long): Double = score * 0.5.pow((nowMs - lastLaunched).coerceAtLeast(0L).toDouble() / HALF_LIFE_MS)
     }
 
-    private val file by lazy { AtomicFile(File(context.filesDir, FILE_NAME)) }
+    private val file by lazy { AtomicFile(File(context.noBackupFilesDir, FILE_NAME)) }
 
     /** Loaded on first use. Guarded by `this`. */
     private var entries: MutableMap<String, Launches>? = null
@@ -40,7 +40,8 @@ class AppLaunchStore private constructor(private val context: Context) {
     /** Records one launch of [info] if it is an app of the current user. Safe on the main thread. */
     fun recordLaunch(info: ItemInfo?) {
         if (info == null || info.itemType != ITEM_TYPE_APPLICATION) return
-        if (!PreferenceManager2.getInstance(context).drawerSuggestionTabs.firstCached()) return
+        val prefs = PreferenceManager2.getInstance(context)
+        if (!prefs.drawerSuggestionTabs.firstCached() && !prefs.drawerRecentsEnabled.firstCached()) return
         val key = info.componentKey ?: return
         if (key.user != Process.myUserHandle() || key.componentName.packageName == context.packageName) return
         val nowMs = System.currentTimeMillis()
@@ -64,7 +65,12 @@ class AppLaunchStore private constructor(private val context: Context) {
         entries?.let { return it }
         val map = HashMap<String, Launches>()
         try {
-            val json = JSONObject(String(file.readFully(), Charsets.UTF_8))
+            val bytes = try {
+                file.readFully()
+            } catch (_: FileNotFoundException) {
+                File(context.filesDir, FILE_NAME).readBytes()
+            }
+            val json = JSONObject(String(bytes, Charsets.UTF_8))
             json.keys().forEach { key ->
                 val launch = json.getJSONArray(key)
                 map[key] = Launches(launch.getDouble(0), launch.getLong(1))

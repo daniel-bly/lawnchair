@@ -485,6 +485,29 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.recreate() },
     )
 
+    val drawerRecentsEnabled = preference(
+        key = booleanPreferencesKey(name = "drawer_recents_enabled"),
+        defaultValue = true,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val drawerRecentsRows = preference(
+        key = intPreferencesKey(name = "drawer_recents_rows"),
+        defaultValue = 2,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val drawerRecentsHeading = preference(
+        key = booleanPreferencesKey(name = "drawer_recents_heading"),
+        defaultValue = true,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val drawerRecentsDeviceUsage = preference(
+        key = booleanPreferencesKey(name = "drawer_recents_device_usage"),
+        defaultValue = true,
+    )
+
     /** Frequent, Recent and New/Updated app tabs at the top of the drawer while its search is in use. */
     val drawerSuggestionTabs = preference(
         key = booleanPreferencesKey(name = "drawer_suggestion_tabs"),

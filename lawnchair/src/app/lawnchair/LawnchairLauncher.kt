@@ -32,6 +32,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.LawnchairApp.Companion.showQuickstepWarningIfNecessary
+import app.lawnchair.allapps.LawnchairAlphabeticalAppsList
 import app.lawnchair.allapps.suggestions.AppLaunchStore
 import app.lawnchair.compat.LawnchairQuickstepCompat
 import app.lawnchair.data.AppDatabase
@@ -482,6 +483,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         super.onResume()
         restartIfPending()
         refreshPredictionContainersFromModel()
+        recentDrawerList()?.refreshDrawerRecents(stateManager.state == LauncherState.ALL_APPS)
 
         dragLayer.viewTreeObserver.addOnDrawListener(
             object : ViewTreeObserver.OnDrawListener {
@@ -501,6 +503,22 @@ class LawnchairLauncher : QuickstepLauncher() {
                 }
             },
         )
+    }
+
+    private fun recentDrawerList() = mAppsView?.personalAppList as? LawnchairAlphabeticalAppsList<*>
+
+    override fun onStateSetStart(state: LauncherState) {
+        super.onStateSetStart(state)
+        if (state == LauncherState.ALL_APPS) {
+            recentDrawerList()?.refreshDrawerRecents(opening = true)
+        } else {
+            recentDrawerList()?.freezeDrawerRecents()
+        }
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        recentDrawerList()?.freezeDrawerRecents()
     }
 
     override fun onStateSetEnd(state: LauncherState) {

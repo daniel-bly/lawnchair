@@ -22,15 +22,7 @@ private const val NEW_APP_MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
  */
 @WorkerThread
 fun loadAppSuggestions(context: Context, apps: Array<AppInfo>, limit: Int): List<List<AppInfo>> {
-    val hiddenApps = PreferenceManager2.getInstance(context).hiddenApps.firstCached()
-    val byKey = LinkedHashMap<String, AppInfo>()
-    for (app in apps) {
-        val key = app.toComponentKey().toString()
-        val installing = (app.runtimeStatusFlags and FLAG_INSTALL_SESSION_ACTIVE) != 0
-        if (app.user == Process.myUserHandle() && app.targetPackage != context.packageName && !installing && key !in hiddenApps) {
-            byKey.putIfAbsent(key, app)
-        }
-    }
+    val byKey = eligibleSuggestionApps(context, apps)
 
     val nowMs = System.currentTimeMillis()
     val launches = AppLaunchStore.getInstance(context).getLaunches().filterKeys { it in byKey }.entries
@@ -54,4 +46,19 @@ fun loadAppSuggestions(context: Context, apps: Array<AppInfo>, limit: Int): List
 
     return listOf(frequent.map { byKey.getValue(it.key) }, recent.map { byKey.getValue(it.key) }, newApps)
         .map { it.take(limit) }
+}
+
+@WorkerThread
+internal fun eligibleSuggestionApps(context: Context, apps: Array<AppInfo>): Map<String, AppInfo> {
+    val hiddenApps = PreferenceManager2.getInstance(context).hiddenApps.firstCached()
+    val byKey = LinkedHashMap<String, AppInfo>()
+    for (app in apps) {
+        val key = app.toComponentKey().toString()
+        val installing = (app.runtimeStatusFlags and FLAG_INSTALL_SESSION_ACTIVE) != 0
+        if (app.user == Process.myUserHandle() && app.targetPackage != context.packageName && !installing && key !in hiddenApps) {
+            byKey.putIfAbsent(key, app)
+        }
+    }
+
+    return byKey
 }

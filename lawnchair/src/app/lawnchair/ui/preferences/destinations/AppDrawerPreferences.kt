@@ -16,6 +16,10 @@
 
 package app.lawnchair.ui.preferences.destinations
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,11 +34,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import app.lawnchair.allapps.suggestions.hasDrawerUsageAccess
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
@@ -43,6 +50,7 @@ import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppDrawerHapticFeedbackPreference
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
+import app.lawnchair.ui.preferences.components.controls.ClickablePreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreferenceWithPreview
@@ -52,6 +60,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.navigation.AppDrawerHiddenApps
 import app.lawnchair.ui.preferences.navigation.Predictions
+import app.lawnchair.util.lifecycleState
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 
@@ -95,6 +104,7 @@ fun AppDrawerPreferences(
             )
             AppDrawerHapticFeedbackPreference()
         }
+        DrawerRecentsPreferences()
         PreferenceGroup(heading = stringResource(R.string.style)) {
             ColorPreference(preference = prefs2.appDrawerBackgroundColor)
             SliderPreference(
@@ -210,6 +220,55 @@ fun AppDrawerPreferences(
                 label = stringResource(id = R.string.pref_all_apps_show_scrollbar_title),
                 adapter = prefs2.showScrollbar.getAdapter(),
             )
+        }
+    }
+}
+
+@Composable
+private fun DrawerRecentsPreferences() {
+    val prefs = preferenceManager2()
+    val enabled = prefs.drawerRecentsEnabled.getAdapter()
+    val deviceUsage = prefs.drawerRecentsDeviceUsage.getAdapter()
+    val context = LocalContext.current
+    val resumed = lifecycleState().isAtLeast(Lifecycle.State.RESUMED)
+    val hasAccess = remember(context, resumed) { hasDrawerUsageAccess(context) }
+
+    PreferenceGroup(heading = stringResource(R.string.drawer_recents_title)) {
+        SwitchPreference(
+            adapter = enabled,
+            label = stringResource(R.string.drawer_recents_enabled),
+        )
+        if (enabled.state.value) {
+            SliderPreference(
+                adapter = prefs.drawerRecentsRows.getAdapter(),
+                label = stringResource(R.string.drawer_recents_rows),
+                valueRange = 1..3,
+                step = 1,
+            )
+            SwitchPreference(
+                adapter = prefs.drawerRecentsHeading.getAdapter(),
+                label = stringResource(R.string.drawer_recents_heading),
+            )
+            SwitchPreference(
+                adapter = deviceUsage,
+                label = stringResource(R.string.drawer_recents_device_usage),
+                description = stringResource(R.string.drawer_recents_device_usage_description),
+            )
+            if (deviceUsage.state.value) {
+                ClickablePreference(
+                    label = stringResource(R.string.drawer_recents_usage_settings),
+                    subtitle = stringResource(
+                        if (hasAccess) R.string.drawer_recents_access_granted else R.string.drawer_recents_access_missing,
+                    ),
+                    onClick = {
+                        try {
+                            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, R.string.drawer_recents_access_unavailable, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                )
+            }
         }
     }
 }

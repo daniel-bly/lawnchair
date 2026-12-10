@@ -1012,6 +1012,16 @@
     <string name="allapps_match_qsb_style_description">Tapping the dock search bar opens the app drawer search view</string>
 
     <!-- App drawer suggestion tabs, shown above the app list while the search bar is in use -->
+    <string name="drawer_recents_title">Recent apps</string>
+    <string name="drawer_recents_enabled">Show recent apps in drawer</string>
+    <string name="drawer_recents_rows">Recent app rows</string>
+    <string name="drawer_recents_heading">Show section heading</string>
+    <string name="drawer_recents_device_usage">Include apps opened outside Lawnchair</string>
+    <string name="drawer_recents_device_usage_description">Uses Android Usage Access when granted. Usage history stays on your device.</string>
+    <string name="drawer_recents_usage_settings">Android Usage Access</string>
+    <string name="drawer_recents_access_granted">Access granted. Tap to manage access.</string>
+    <string name="drawer_recents_access_missing">Only launches from Lawnchair are shown. Tap to allow access in Android settings.</string>
+    <string name="drawer_recents_access_unavailable">Usage Access settings are unavailable on this device.</string>
     <string name="drawer_suggestion_tabs_label">Suggestion tabs</string>
     <string name="drawer_suggestion_tabs_description">Frequent, recent and new or updated apps when you tap the search bar</string>
     <string name="drawer_suggestion_tab_frequent">Frequent</string>
