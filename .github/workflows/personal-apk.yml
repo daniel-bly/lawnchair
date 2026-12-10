@@ -1,0 +1,70 @@
+name: Personal launcher APK
+
+on:
+  push:
+    branches: [personal/recent-apps]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Check recent app ranking
+        run: bash scripts/test-recent-app-ranking.sh
+      - name: Build the personal GitHub debug variant
+        run: ./gradlew --max-workers=4 -PpersonalLauncher=true assembleLawnWithQuickstepGithubDebug
+      - name: Verify application ID and sign when configured
+        id: package
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.PERSONAL_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PERSONAL_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.PERSONAL_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          expected=app.lawnchair.personal.debug
+          sdk_tools="$ANDROID_HOME/build-tools/37.0.0"
+          mapfile -t apks < <(find build/outputs/apk -type f -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          apk="${apks[0]}"
+          actual=$("$sdk_tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          test "$actual" = "$expected"
+          mkdir -p personal-apk
+          if [[ -n "$KEYSTORE_B64" ]]; then
+            test -n "$KEYSTORE_PASSWORD"
+            test -n "$KEY_PASSWORD"
+            umask 077
+            key_path=$(mktemp "$RUNNER_TEMP/personal-key.XXXXXXXX")
+            trap 'rm -f "$key_path"' EXIT
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$key_path"
+            name="lawnchair-personal-$GITHUB_SHA"
+            "$sdk_tools/apksigner" sign --ks "$key_path" --ks-key-alias lawnchair-personal \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+              --out "personal-apk/$name.apk" "$apk"
+            "$sdk_tools/apksigner" verify --verbose --print-certs "personal-apk/$name.apk"
+          else
+            name="lawnchair-personal-$GITHUB_SHA-unsigned"
+            cp "$apk" "personal-apk/$name.apk"
+            echo "::notice::APK compiled. Configure the personal signing secrets or sign this artifact locally before installing."
+          fi
+          (cd personal-apk && sha256sum "$name.apk" > "$name.apk.sha256")
+          printf 'name=%s\n' "$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: personal-apk/
+          if-no-files-found: error
+      - name: Check source style
+        run: ./gradlew --max-workers=4 spotlessCheck

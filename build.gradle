@@ -144,6 +144,7 @@ final def releaseName = "Beta 1"
 final def versionDisplayName = "${version}.${isReleaseBuild ? releaseName : devReleaseName}"
 final def majorVersion = versionDisplayName.split("\\.")[0]
 
+final def personalLauncher = providers.gradleProperty("personalLauncher").map { it.toBoolean() }.getOrElse(false)
 final def quickstepMinSdk = "35"
 final def quickstepMaxSdk = "36"
 
@@ -227,7 +228,11 @@ android {
 
         debug {
             applicationIdSuffix ".debug"
-            resValue("string", "derived_app_name", "Lawnchair (Debug)")
+            resValue("string", "derived_app_name", personalLauncher ? "Lawnchair Personal" : "Lawnchair (Debug)")
+            if (personalLauncher) {
+                // Sign personal APKs with a persistent key outside Gradle.
+                signingConfig = null
+            }
 
             manifestPlaceholders.quickstepMinSdk = "0"
             manifestPlaceholders.quickstepMaxSdk = "100000"
@@ -267,7 +272,7 @@ android {
         }
 
         github {
-            applicationId 'app.lawnchair'
+            applicationId personalLauncher ? 'app.lawnchair.personal' : 'app.lawnchair'
             dimension "channel"
         }
 
