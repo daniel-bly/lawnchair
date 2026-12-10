@@ -434,7 +434,7 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun logAppLaunch(statsLogManager: StatsLogManager?, info: ItemInfo?, instanceId: InstanceId?) {
         super.logAppLaunch(statsLogManager, info, instanceId)
-        // Called after each successful launch from the launcher; feeds the drawer's suggestion tabs.
+        // Successful launcher launches feed the local history shared by the drawer and search tabs.
         AppLaunchStore.getInstance(this).recordLaunch(info)
     }
 

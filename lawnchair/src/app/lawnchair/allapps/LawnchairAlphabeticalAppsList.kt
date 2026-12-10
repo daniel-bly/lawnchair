@@ -114,8 +114,8 @@ class LawnchairAlphabeticalAppsList<T>(
         val maxApps = context.deviceProfile.numShownAllAppsColumns * prefs2.drawerRecentsRows.firstCached().coerceIn(1, 3)
         val icons = recentKeys.asSequence()
             .filterNot { it.toString() in hiddenApps }
-            .mapNotNull { appsStore.getApp(it) as? AppInfo }
-            .filter { (it.runtimeStatusFlags and FLAG_INSTALL_SESSION_ACTIVE) == 0 }
+            .mapNotNull(appsStore::getApp)
+            .filter { !it.isDisabled && !it.isArchived && (it.runtimeStatusFlags and FLAG_INSTALL_SESSION_ACTIVE) == 0 }
             .take(maxApps)
             .map(::RecentAppItem)
             .toList()

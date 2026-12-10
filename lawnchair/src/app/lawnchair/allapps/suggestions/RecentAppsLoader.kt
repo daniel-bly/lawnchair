@@ -38,7 +38,9 @@ fun hasDrawerUsageAccess(context: Context): Boolean {
 @WorkerThread
 internal fun loadDrawerRecents(context: Context, apps: Array<AppInfo>): List<ComponentKey> {
     val prefs = PreferenceManager2.getInstance(context)
-    val eligible = eligibleSuggestionApps(context, apps).filterValues { it.targetPackage !in lawnchairPackages }
+    val eligible = eligibleSuggestionApps(context, apps).filterValues {
+        it.targetPackage !in lawnchairPackages && !it.isDisabled && !it.isArchived
+    }
     if (eligible.isEmpty()) return emptyList()
     val packages = eligible.values.mapNotNull { it.targetPackage }.toSet()
     val launchHistory = AppLaunchStore.getInstance(context).getLaunches()
